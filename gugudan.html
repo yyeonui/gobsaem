@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1분 구구단 게임</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f0f8ff;
+            margin: 0;
+        }
+        .container {
+            background-color: white;
+            padding: 40px 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 320px;
+        }
+        h1 {
+            color: #333;
+            font-size: 26px;
+            margin-top: 0;
+        }
+        p {
+            color: #666;
+            margin-bottom: 25px;
+        }
+        #setup-screen, #game-screen, #result-screen {
+            display: none;
+        }
+        #setup-screen.active, #game-screen.active, #result-screen.active {
+            display: block;
+        }
+        .timer {
+            font-size: 20px;
+            font-weight: bold;
+            color: #d9534f;
+            margin-bottom: 10px;
+        }
+        .score {
+            font-size: 16px;
+            color: #555;
+            margin-bottom: 25px;
+        }
+        .question {
+            font-size: 40px;
+            font-weight: bold;
+            margin-bottom: 25px;
+            color: #222;
+        }
+        input[type="number"] {
+            width: 70%;
+            padding: 12px;
+            font-size: 28px;
+            text-align: center;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #5cb85c;
+            box-shadow: 0 0 5px rgba(92,184,92,0.5);
+        }
+        /* 화살표 없애기 */
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        button {
+            padding: 12px 25px;
+            font-size: 18px;
+            font-weight: bold;
+            background-color: #5cb85c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #4cae4c;
+        }
+        #final-score {
+            font-size: 48px;
+            font-weight: bold;
+            color: #5cb85c;
+            margin: 20px 0 30px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 시작 화면 -->
+    <div id="setup-screen" class="active">
+        <h1>1분 구구단 게임</h1>
+        <p>1분 동안 최대한 많은 구구단을 풀어보세요!</p>
+        <button onclick="startGame()">게임 시작</button>
+    </div>
+
+    <!-- 게임 화면 -->
+    <div id="game-screen">
+        <div class="timer">남은 시간: <span id="time-display">60</span>초</div>
+        <div class="score">맞춘 개수: <span id="score-display">0</span>개</div>
+        <div class="question" id="question-display">2 x 2 = ?</div>
+        <input type="number" id="answer-input" onkeypress="checkEnter(event)" autocomplete="off">
+    </div>
+
+    <!-- 결과 화면 -->
+    <div id="result-screen">
+        <h1>게임 종료!</h1>
+        <p>1분 동안 당신이 맞춘 개수는...</p>
+        <div id="final-score">0개</div>
+        <button onclick="resetGame()">다시 하기</button>
+    </div>
+</div>
+
+<script>
+    let score = 0;
+    let timeLeft = 60;
+    let timerInterval;
+    let currentAnswer = 0;
+
+    function startGame() {
+        // 화면 전환
+        document.getElementById('setup-screen').classList.remove('active');
+        document.getElementById('result-screen').classList.remove('active');
+        document.getElementById('game-screen').classList.add('active');
+        
+        // 초기화
+        score = 0;
+        timeLeft = 60;
+        document.getElementById('score-display').innerText = score;
+        document.getElementById('time-display').innerText = timeLeft;
+        document.getElementById('answer-input').value = '';
+        
+        // 첫 문제 출제 및 포커스
+        nextQuestion();
+        document.getElementById('answer-input').focus();
+        
+        // 타이머 시작
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('time-display').innerText = timeLeft;
+            
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }, 1000);
+    }
+
+    function nextQuestion() {
+        const num1 = Math.floor(Math.random() * 8) + 2; // 2부터 9까지
+        const num2 = Math.floor(Math.random() * 9) + 1; // 1부터 9까지
+        currentAnswer = num1 * num2;
+        
+        document.getElementById('question-display').innerText = `${num1} x ${num2} = ?`;
+        document.getElementById('answer-input').value = '';
+    }
+
+    function checkEnter(event) {
+        if (event.key === 'Enter') {
+            checkAnswer();
+        }
+    }
+
+    function checkAnswer() {
+        const userInput = document.getElementById('answer-input').value;
+        if (userInput.trim() === '') return; // 빈칸 무시
+
+        const userAnswer = parseInt(userInput);
+        if (userAnswer === currentAnswer) {
+            score++;
+            document.getElementById('score-display').innerText = score;
+        }
+        // 틀려도 다음 문제로 넘어감 (기획 의도에 맞게 변경 가능)
+        nextQuestion();
+    }
+
+    function endGame() {
+        clearInterval(timerInterval);
+        document.getElementById('game-screen').classList.remove('active');
+        document.getElementById('result-screen').classList.add('active');
+        document.getElementById('final-score').innerText = `${score}개`;
+    }
+
+    function resetGame() {
+        document.getElementById('setup-screen').classList.add('active');
+        document.getElementById('result-screen').classList.remove('active');
+    }
+</script>
+
+</body>
+</html>
